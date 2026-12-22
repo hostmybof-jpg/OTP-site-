@@ -619,6 +619,15 @@ def _otp_pick_code(m: dict):
         if v and isinstance(v, str):
             body = v
             break
+    # HTML-only মেইল (যেমন Meta) — ট্যাগ বাদ দিয়ে লেখা বানিয়ে কোড খোঁজা
+    if not body and isinstance(m.get('html'), str):
+        h = re.sub(r'(?is)<(script|style|head)\b.*?</\1\s*>|<!--.*?-->', ' ', m['html'])
+        h = re.sub(r'(?i)<br\s*/?>|</(p|div|td|tr|h[1-6]|table|li)\s*>', '\n', h)
+        body = _html.unescape(re.sub(r'<[^>]+>', ' ', h))
+    # নিজের আলাদা লাইনে থাকা ৬-৮ সংখ্যার কোড সবার আগে (নামের সংখ্যা যেন ভুল করে না ধরে)
+    alone = re.search(r'(?m)^[^\S\n]*(\d{6,8})[^\S\n]*\r?$', body.replace('\xa0', ' '))
+    if alone:
+        return alone.group(1)
     texts = [str(m.get('subject') or ''), body]
     for t in texts:
         if t.strip() == '':
